@@ -69,4 +69,11 @@
 ```powershell
 python publish\build_publish.py   # 生成 publish/learn-loop/ 与 publish/learn-loop-1.0.0.zip
 python publish\make_icon.py       # 重新生成头像（可选）
+python publish\make_share.py      # 生成分享海报与 GitHub 社交预览图（需要 Pillow + qrcode）
 ```
+
+## 分享物料
+
+- `learn-loop-share.png`：1080×1440 竖版海报，含 GitHub 仓库二维码、安装命令与卖点，适合朋友圈/群聊/小红书。
+- `learn-loop-social-preview.png`：1280×640，在 GitHub 仓库 Settings → Social preview 手动上传。
+- 分享文案与“引导 Star / 收藏”话术见仓库根目录 [SHARE.md](../SHARE.md)。

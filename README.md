@@ -9,7 +9,8 @@ ai-learning-skill/
 ├── SPEC.md            # 开发规格：工作区契约、R1–R11 校验规则、评测口径、决策记录
 ├── learn-loop/        # ★ 可安装的技能包（SKILL.md + references + templates + scripts + tests + docs）
 ├── evals/             # 场景用例 C1–C5、触发集、rubric、基线/迭代运行记录、校验脚本
-└── publish/           # SkillHub 发布产物：learn-loop-1.0.0.zip、发布用副本、头像、生成脚本与填写说明
+├── publish/           # SkillHub 发布产物：learn-loop-1.0.0.zip、发布用副本、头像、分享海报、生成脚本与填写说明
+└── SHARE.md           # 分享文案库：私聊/群聊/朋友圈/小红书/长文 + 引导对方 Star / 收藏的话术
 ```
 
 ## 发布到 SkillHub
@@ -19,6 +20,16 @@ python publish\build_publish.py   # 重新生成 publish/learn-loop/ 与 publish
 ```
 
 发布页填写见 [publish/README.md](publish/README.md)（Slug、概述、描述、变更说明等文案已备好）。
+
+## 分享给朋友
+
+文案、海报和“让对方 Star / 收藏”的话术见 [SHARE.md](SHARE.md)：
+
+- 竖版海报（含 GitHub 仓库二维码）：`publish/learn-loop-share.png`
+- GitHub 社交预览图：`publish/learn-loop-social-preview.png`（仓库 Settings → Social preview 手动上传）
+- 重新生成：`python publish/make_share.py`
+
+如果这个项目对你有用，欢迎在 GitHub 点个 ⭐ Star，或在 [SkillHub](https://skillhub.cn/skills/user_d6716eda/learn-loop) 页面点「收藏」。
 
 ## 在 GitHub 上
 
