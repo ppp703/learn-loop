@@ -1,0 +1,72 @@
+# 发布到 SkillHub（learn-loop v1.0.0）
+
+产物：
+
+| 文件 | 用途 |
+|---|---|
+| `learn-loop-1.0.0.zip` | **上传到 SkillHub 的包**（47 个文件、约 71 KB，SKILL.md 在 zip 根目录） |
+| `learn-loop/` | 同内容文件夹（发布页可选“选择文件夹”上传） |
+| `learn-loop-icon.png` | 可选头像（512×512 PNG，深蓝底 + 学 + 循环箭头） |
+| `build_publish.py` | 生成 `learn-loop/` 与 zip，并校验发布规则 |
+| `make_icon.py` | 生成头像（需要 Pillow 与 Windows 微软雅黑字体） |
+
+> `learn-loop/` 源包 frontmatter 保持 `name` + `description`（DSH 触发评测基于它）；
+> `publish/learn-loop/` 是衍生物，只多了 SkillHub 要求的元数据：
+> `slug`、`displayName`、`version`、`summary`、`tags`、`license`。
+> `name` 与 `description` 逐字节不变，其余文件与源包哈希一致。
+
+## 发布页逐项填写
+
+| 字段 | 填写内容 |
+|---|---|
+| Skill 文件 | 选择 `publish\learn-loop-1.0.0.zip`（或文件夹 `publish\learn-loop`） |
+| Slug | `learn-loop` |
+| 显示名称 | `学环 LearnLoop` |
+| 图标 | 上传 `publish\learn-loop-icon.png`（或选预设图标） |
+| Skill 概述 | 见下方「概述文案」 |
+| 分类标签 | 一级 `教育学习`；二级看下拉里最接近的（如学习辅导/学习计划/考试冲刺/技能学习），最多 3 个；选填 |
+| 描述 | 见下方「描述文案」 |
+| 版本号 | `1.0.0` |
+| 变更说明 | 见下方「变更说明」 |
+
+先上传 Skill 文件；如果表单随后自动带出 Slug/显示名称/版本/描述，按上表核对（以本表为准）。
+
+### 概述文案
+
+> 把任何学习请求变成可续学的闭环：先诊断、再规划，分步讲解与练习，用证据判断是否真的学会；错题、误解与进度自动记进 study/ 学习档案，换会话一句话就能续学。支持 quick（限时讲透一个概念或一道题）、exam（考试冲刺）、skill（几周学会一项技能）、project（边做项目边学）四种模式。
+
+### 描述文案
+
+> learn-loop（学环）把“学”变成一个能持续转动的闭环：诊断起点 → 给出可执行的计划 → 每次只讲一小步并配上可以动笔做的题 → 按证据判断掌握程度 → 把错题、误解与进度写进 study/<学科>/ 学习档案 → 到点做延迟重测与复习。
+>
+> 不绑定模型或平台，纯文件 + 对话即可工作，换 Agent、换会话也能接着学；所有学习记录都是普通 Markdown，随时可读可改，并可配合包内 validate_workspace.py 校验学习档案。
+>
+> 适用场景：
+> - 零基础入门一门技能（编程、语言、学科知识等），想要一份真正能执行的计划
+> - 有截止日期的考试冲刺：诊断卷、计划表、错题本、模拟卷
+> - 20 分钟讲透一个概念或一道题，顺手把薄弱点记下来
+> - 边做一个真实项目边学（如“一个月做出一个能跑的爬虫”）
+> - 已有学习档案，随时“继续学”“复习”“开始延迟重测”
+>
+> 不会把没做过的题标成“已掌握”，口头自述只记为待验证。
+
+### 变更说明
+
+> 首次发布：四模式（quick / exam / skill / project）与“诊断→规划→讲解→练习→评估→记忆→复习”完整闭环；9 篇按需加载参考、10 个学习档案模板、11 条档案契约与 validate_workspace.py（45 个单元测试）；附 5 场景对照评测与 20 条触发评测。
+
+## 已核对的发布规则（2026-12-21）
+
+- SKILL.md frontmatter 必填：`slug`（kebab-case，2–128 字符，全网唯一）、`version`（合法 SemVer，如 `1.0.0`）、`displayName`；建议 `summary`、`description`、`tags`、`license`、`homepage`。
+- 上传要求：压缩包/文件夹内包含 SKILL.md，文件数 ≤ 200，总大小 ≤ 10 MB。
+- 发布后进入审核（`pending_review`），审核通过后展示在 SkillHub 技能广场。
+- 网页表单适合一次性发布；以后更新版本：改 `build_publish.py` 里的 `VERSION`、同步 `learn-loop/CHANGELOG.md`、重跑 `python publish/build_publish.py`、上传新 zip（slug 不变）。
+- 若表提示 Slug 被占用：备选 `learn-loop-tutor`、`learn-loop-ai`、`learnloop`——同时改 `build_publish.py` 的 `SLUG` 后重新生成 zip。
+- **文件类型白名单**：SkillHub 服务端只接受白名单扩展名（`.md` `.txt` `.json` `.yaml` `.yml` `.html` `.css` `.csv` `.pdf` `.toml` `.xml` `.ini` `.cfg` `.env` `.js` `.ts` `.py` `.sh` `.bat` `.ps1` `.png` `.jpg` `.svg` `.docx` `.xlsx` `.pptx` 等）；**无扩展名文件（如 `LICENSE`）不在白名单，会被判为“不允许的文件类型”**。因此本包的许可证已改为 `LICENSE.md`，`build_publish.py` 在打包前会检查所有文件扩展名，不合规则直接报错。
+- 若仍提示“不允许的文件类型”，看报错中是否带具体文件名/目录名：多为包内混入无扩展名文件、`.git`/缓存目录或二进制媒体；用 `build_publish.py` 重新生成后重传即可。
+
+## 本地重新生成
+
+```powershell
+python publish\build_publish.py   # 生成 publish/learn-loop/ 与 publish/learn-loop-1.0.0.zip
+python publish\make_icon.py       # 重新生成头像（可选）
+```

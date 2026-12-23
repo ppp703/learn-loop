@@ -1,0 +1,12 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+~$*
+
+# Python
+__pycache__/
+*.pyc
+
+# Derived SkillHub build output (regenerate with: python publish/build_publish.py)
+publish/learn-loop/
+publish/learn-loop-*.zip

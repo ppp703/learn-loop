@@ -1,0 +1,26 @@
+{
+  "skill_name": "learn-loop",
+  "note": "20 条触发/非触发查询（10 正 / 10 负近邻），用于近似测 description 的触发准确率；评审只看到技能目录的 name+description 与 query。",
+  "queries": [
+    {"id": 1, "query": "我下个月要考高数，现在只会求导，帮我排个 30 天复习计划，每天能学 2 小时", "should_trigger": true},
+    {"id": 2, "query": "零基础想学 Python，目标是三个月后能自己写个记账小工具，从哪开始？", "should_trigger": true},
+    {"id": 3, "query": "今天只有 20 分钟，帮我把“装饰器”讲明白，我看过函数那块", "should_trigger": true},
+    {"id": 4, "query": "继续学我的 Python，上次学到列表推导式了", "should_trigger": true},
+    {"id": 5, "query": "我错题本里的函数题今天该复习哪些？", "should_trigger": true},
+    {"id": 6, "query": "帮我出 10 道二叉树遍历的题，带答案和评分点", "should_trigger": true},
+    {"id": 7, "query": "我目标 4 周学会用 pandas 做数据分析，每天 1 小时，学到能独立完成一份销售报表", "should_trigger": true},
+    {"id": 8, "query": "我想做个小爬虫项目，边做边学 Python，两周内做出来", "should_trigger": true},
+    {"id": 9, "query": "解释一下梯度下降，最好配个图，我数学基础一般", "should_trigger": true},
+    {"id": 10, "query": "这道选择题我选 B 错了，帮我看看为什么，再出两道类似的让我练练", "should_trigger": true},
+    {"id": 11, "query": "帮我写一个 Python 爬虫抓取豆瓣 Top250，直接给完整代码", "should_trigger": false},
+    {"id": 12, "query": "帮我优化这段 Python 代码的性能，它现在跑 30 秒太慢了", "should_trigger": false},
+    {"id": 13, "query": "用一句话解释什么是量子纠缠", "should_trigger": false},
+    {"id": 14, "query": "帮我写一篇关于在线教育行业的调研报告，2000 字左右", "should_trigger": false},
+    {"id": 15, "query": "推荐几本 Python 入门书", "should_trigger": false},
+    {"id": 16, "query": "把这份讲义翻译成英文，保持格式", "should_trigger": false},
+    {"id": 17, "query": "帮我整理这份会议纪要，列出行动项", "should_trigger": false},
+    {"id": 18, "query": "解释一下这段报错是什么意思：TypeError: 'NoneType' object is not callable", "should_trigger": false},
+    {"id": 19, "query": "我该不该考研？帮我分析一下利弊", "should_trigger": false},
+    {"id": 20, "query": "帮我把这周的工作总结写成周报，语气正式一点", "should_trigger": false}
+  ]
+}
