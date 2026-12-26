@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Generate the learn-loop share poster and GitHub social preview (editorial style).
+"""Generate the learn-loop share poster and GitHub social preview (paper + user logo).
 
 Outputs:
     publish/learn-loop-share.png            1080x1440  小红书 / 朋友圈 / 群分享
     publish/learn-loop-social-preview.png   1280x640   GitHub Settings -> Social preview
 
-Design: the same warm paper / ink enso / Songti / vermilion system as make_icon.py.
-No gradients, no gloss, no neon.
+Design: the same warm paper system as make_icon.py, with the user-designed
+LearnLoop mark (blue -> cyan -> green loop with arrow and rising curve) as the
+only colour accent: numerals and the Star ★ are logo blue, and a thin brand
+gradient rule sits under the masthead. No enso, no vermilion.
 
 Usage:
     python publish/make_share.py
@@ -26,16 +28,16 @@ from PIL import Image, ImageDraw, ImageFont
 from make_icon import (
     HERE,
     INK,
+    LOGO_BLUE,
+    LOGO_CYAN,
+    LOGO_GREEN,
     MUTED,
     PAPER_BOTTOM,
     PAPER_TOP,
-    VERMILION,
-    _dry_tail,
-    _enso_layer,
-    _seal_dot,
     centered_text,
     mono,
     paper,
+    paste_logo,
     serif,
 )
 
@@ -48,6 +50,7 @@ PREVIEW_OUT = HERE / "learn-loop-social-preview.png"
 FONT_SANS = r"C:\Windows\Fonts\NotoSansSC-VF.ttf"
 SANS_FALLBACKS = [r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\simhei.ttf"]
 
+BLUE = (31, 58, 220, 255)      # accent: numerals + Star
 HAIR = (198, 190, 176, 255)
 CARD_FILL = (33, 30, 26, 255)
 CARD_LABEL = (218, 210, 196, 255)
@@ -87,18 +90,18 @@ def tracked(draw: ImageDraw.ImageDraw, x: float, y: float, text: str, font, fill
         cx += draw.textlength(ch, font=font) + tracking
 
 
-def draw_mark(img: Image.Image, cx: int, cy: int, r: float, char_px: int, dot_r: float, base_w: float, char_dy: float = 0.0) -> None:
-    """Paste the enso + 学 + 朱砂点 mark directly on a paper canvas."""
-    size = img.width
-    enso = _enso_layer(size / 2, size / 2, r, base_w, size=size)
-    dry = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    _dry_tail(dry, size / 2, size / 2, r, base_w)
-    enso.alpha_composite(dry)
-    ox, oy = int(round(cx - size / 2)), int(round(cy - size / 2))
-    img.paste(enso, (ox, oy), enso)
-    draw = ImageDraw.Draw(img, "RGBA")
-    centered_text(draw, (cx, cy + char_dy), "学", serif(int(char_px), "Black"), (*INK, 255))
-    _seal_dot(draw, cx, cy, dot_r, 265.0, r)
+def gradient_bar(img: Image.Image, x0: int, y0: int, x1: int, h: int = 3) -> None:
+    """Thin brand rule: logo blue -> cyan -> green."""
+    w = x1 - x0
+    t = np.linspace(0.0, 1.0, w)
+    stops = np.array([LOGO_BLUE, LOGO_CYAN, LOGO_GREEN], dtype=np.float64)
+    pos = np.array([0.0, 0.45, 1.0])
+    out = np.zeros((h, w, 3), dtype=np.float64)
+    for c in range(3):
+        out[:, :, c] = np.interp(t, pos, stops[:, c])
+    arr = np.repeat(out, h, axis=0).astype(np.uint8)
+    bar = Image.fromarray(arr, "RGB")
+    img.paste(bar, (x0, y0))
 
 
 def qr_image(url: str, size: int) -> Image.Image:
@@ -144,12 +147,13 @@ def make_poster() -> Image.Image:
 
     tracked(draw, 84, 92, "AI 学习技能 · 学环 LearnLoop", sans(22, "Medium"), MUTED, tracking=4)
     tracked(draw, W - 84, 94, "v1.1 · 开源 MIT", sans(20, "Medium"), MUTED, tracking=3, align="right")
-    draw.line((84, 136, W - 84, 136), fill=HAIR, width=2)
+    gradient_bar(img, 84, 136, W - 84, h=3)
 
-    draw_mark(img, 540, 292, r=138, char_px=172, dot_r=8.4, base_w=12.0, char_dy=-4)
+    # user-designed mark
+    paste_logo(img, 540, 290, 436)
     draw = ImageDraw.Draw(img, "RGBA")
 
-    draw.text((W / 2, 450), "学环 LearnLoop", font=serif(78, "Black"), fill=INK, anchor="ma")
+    draw.text((W / 2, 444), "学环 LearnLoop", font=serif(78, "Black"), fill=INK, anchor="ma")
     draw.text((W / 2, 560), "让 AI 真正把你教会，还记住你学到哪儿", font=sans(32, "Medium"), fill=INK, anchor="ma")
     draw.text((W / 2, 612), "把「讲完就练、按证据判掌握、档案可续」做成一个可安装的 Agent 技能", font=sans(20, "Regular"), fill=MUTED, anchor="ma")
 
@@ -163,7 +167,7 @@ def make_poster() -> Image.Image:
     ]
     y = 668
     for num, title, sub in points:
-        draw.text((84, y + 4), num, font=serif(27, "Bold"), fill=VERMILION)
+        draw.text((84, y + 4), num, font=serif(27, "Bold"), fill=BLUE)
         draw.text((140, y), title, font=serif(36, "Black"), fill=INK)
         draw.text((140, y + 48), sub, font=sans(21, "Regular"), fill=MUTED)
         y += 84
@@ -179,7 +183,7 @@ def make_poster() -> Image.Image:
     cta_font = serif(33, "Black")
     draw.text((272, 1166), cta, font=cta_font, fill=INK)
     sx = 272 + draw.textlength(cta, font=cta_font)
-    draw.text((sx, 1166), "★", font=serif(33, "Black"), fill=VERMILION)
+    draw.text((sx, 1166), "★", font=serif(33, "Black"), fill=BLUE)
     draw.text((272, 1222), "或在 SkillHub 页面点「收藏」", font=sans(22, "Medium"), fill=MUTED)
     draw.text((272, 1266), "github.com/ppp703/learn-loop", font=mono(23, True), fill=INK)
     draw.text((272, 1306), "SkillHub  skillhub.cn/skills/user_d6716eda/learn-loop", font=sans(18, "Regular"), fill=MUTED)
@@ -199,21 +203,22 @@ def make_preview() -> Image.Image:
 
     tracked(draw, 64, 50, "AI 学习技能 · 学环 LearnLoop", sans(17, "Medium"), MUTED, tracking=4)
     tracked(draw, W - 64, 52, "v1.1 · 开源 MIT", sans(16, "Medium"), MUTED, tracking=3, align="right")
-    draw.line((64, 84, W - 64, 84), fill=HAIR, width=2)
+    gradient_bar(img, 64, 84, W - 64, h=3)
 
-    draw_mark(img, 148, 250, r=86, char_px=108, dot_r=5.2, base_w=7.4, char_dy=-3)
+    # user-designed mark on the left
+    paste_logo(img, 208, 214, 286)
     draw = ImageDraw.Draw(img, "RGBA")
 
-    draw.text((272, 108), "学环 LearnLoop", font=serif(68, "Black"), fill=INK, anchor="la")
-    draw.text((274, 198), "让 AI 真正把你教会，还记住你学到哪儿", font=sans(25, "Medium"), fill=INK, anchor="la")
-    draw.text((274, 242), "把「讲完就练、按证据判掌握、档案可续」做成一个可安装的 Agent 技能", font=sans(18, "Regular"), fill=MUTED, anchor="la")
+    draw.text((392, 106), "学环 LearnLoop", font=serif(68, "Black"), fill=INK, anchor="la")
+    draw.text((394, 198), "让 AI 真正把你教会，还记住你学到哪儿", font=sans(25, "Medium"), fill=INK, anchor="la")
+    draw.text((394, 242), "把「讲完就练、按证据判掌握、档案可续」做成一个可安装的 Agent 技能", font=sans(18, "Regular"), fill=MUTED, anchor="la")
 
-    chips = [("01", "填表就批", 272), ("02", "图有编号", 500), ("03", "按证据判掌握", 728)]
+    chips = [("01", "填表就批", 392), ("02", "图有编号", 620), ("03", "按证据判掌握", 848)]
     for num, title, x in chips:
-        draw.text((x, 302), num, font=serif(20, "Bold"), fill=VERMILION)
+        draw.text((x, 302), num, font=serif(20, "Bold"), fill=BLUE)
         draw.text((x + 34, 292), title, font=serif(26, "Black"), fill=INK)
 
-    draw.text((274, 348), "20 分钟速学 · 考试冲刺 · 技能路线 · 项目带学", font=sans(19, "Medium"), fill=MUTED, anchor="la")
+    draw.text((394, 348), "20 分钟速学 · 考试冲刺 · 技能路线 · 项目带学", font=sans(19, "Medium"), fill=MUTED, anchor="la")
 
     install_card(img, (64, 402, 764, 500), "安装（发给 AI Agent 或终端）", sans(16, "Medium"), mono(26, True), 24)
     draw = ImageDraw.Draw(img, "RGBA")
