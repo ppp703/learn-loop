@@ -1,5 +1,9 @@
 # ai-learning-skill（LearnLoop 项目）
 
+<p align="center">
+  <img src="publish/learn-loop-social-preview.png" alt="学环 LearnLoop — 让 AI 真正把你教会，还记住你学到哪儿" width="100%">
+</p>
+
 一个面向 AI 辅助学习的 skill 开发项目：调研市面主流学习类 skill/工具 → 总结共性 → 融合设计 → 按 TDD/评测驱动开发 → 安装为可用技能。
 
 ```
@@ -18,7 +22,7 @@ ai-learning-skill/
 ## 发布到 SkillHub
 
 ```powershell
-python publish\build_publish.py   # 重新生成 publish/learn-loop/ 与 publish/learn-loop-1.0.0.zip
+python publish\build_publish.py   # 重新生成 publish/learn-loop/ 与 publish/learn-loop-1.1.0.zip
 ```
 
 发布页填写见 [publish/README.md](publish/README.md)（Slug、概述、描述、变更说明等文案已备好）。
@@ -83,4 +87,5 @@ Copy-Item -Recurse "learn-loop" "$env:USERPROFILE\.agents\skills\learn-loop"
 - v1.0 评测：无 skill 基线 0/5 建档、0/5 结尾「下一步」行；with-skill 5 个场景 **55/55 断言通过**，validator 5/5 零错误；C5 硬门槛全过；触发近似 20/20（负例 0 误触发）。详见 [evals/runs/README.md](evals/runs/README.md)。
 - **v1.1（2026-12-26，来自用户真实反馈）**：编号图解（`**图 N｜标题**` + 图内 ①②③ + 正文引用 + 看图要点，R12）+ 答题表（`## 答题表`，填好保存后回复「读答案表」一次批改、不覆盖用户填写内容，R13）；校验器 R1–R13；**60 个 unittest**；新增 C6 场景；评测见 `evals/runs/v11-targeted/README.md`。
 - 推广：见 [PROMOTION.md](PROMOTION.md)（定位/差异点/渠道/内容日历/指标）。
+- 品牌视觉（2026-12-26 重做）：`publish/` 下头像、竖版分享海报、GitHub 社交预览图统一为「暖纸 + 墨色手绘圆相 + 宋体“学” + 朱砂点」编辑风；生成脚本为 `publish/make_icon.py` 与 `publish/make_share.py`。
 - 待你验收：在新会话说“零基础想学 Python，4 周内能自己写个小爬虫，你安排吧”试学；详见 [learn-loop/README.md](learn-loop/README.md)。
