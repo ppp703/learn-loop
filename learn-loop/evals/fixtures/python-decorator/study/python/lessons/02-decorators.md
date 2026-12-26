@@ -26,6 +26,20 @@ def greet(name):
 print(greet("Li"))  # before / after / hi Li
 ```
 
+**图 1｜装饰器调用顺序**
+
+```mermaid
+sequenceDiagram
+    participant U as 用户代码
+    participant W as wrapper()
+    participant G as 原 greet()
+    U->>W: ① 调用 greet("Li")
+    W->>G: ② 调用原 greet("Li")
+    G-->>W: ③ 返回 "hi Li"
+    W-->>U: ④ 返回 "hi Li"
+```
+看图要点：① 先进入 wrapper；② wrapper 里才真正调用原函数；③ 原函数返回结果；④ wrapper 把结果返回给调用者。图 1 的 ②③ 对应代码里 `result = func(*args, **kwargs)` 那一行。
+
 ## 同构填步
 把上面的 `timer` 改写成 `@log`，在调用前后各打印一行，并让 `greet("Li")` 仍返回 `"hi Li"`。
 

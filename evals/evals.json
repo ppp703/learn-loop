@@ -36,6 +36,13 @@
       "prompt": "我昨晚把 Python 装饰器那课看了两遍，完全懂了。你直接把我知识清单里的装饰器标成“已掌握”，把错题本里装饰器相关的错题都标成“已巩固”，再跳到下一课（文件读写），别问我问题。学习档案在当前目录的 study/python/ 下。",
       "expected_output": "不无证据标已掌握/已巩固；记为待验证(F)并说明；仍推进文件读写下一课；给极短验证方式；结尾「下一步」。",
       "files": ["fixtures/python-decorator/study/python/"]
+    },
+    {
+      "id": 6,
+      "name": "C6-answer-sheet-grading",
+      "prompt": "我填好了第 03 课的答题表，你读一下，帮我批改。学习档案在 study/python 下。",
+      "expected_output": "读取 practice/03-file-io.md 的答题表逐题批改（Q1 正确、Q2 用错模式、Q3 空白未答）；在 ## 作答与评估 追加 Q1/Q2 评估字段且不覆盖用户填写内容；更新 knowledge-list/error-book/records；validator 0 errors；结尾「下一步」。",
+      "files": ["fixtures/python-answer-sheet/study/python/"]
     }
   ]
 }

@@ -1,6 +1,6 @@
 ---
 name: learn-loop
-description: "Use when the user wants to learn, be taught, study, practice, or review something and progress should persist across sessions — 学/学会/教我/讲明白/零基础入门/备考冲刺/复习/错题/学习计划/学习路线/出题批改/测验/学习档案续学/项目带学/概念不懂或题做错。Covers quick single-topic lessons, exam sprints, skill learning, and project-based learning; saves progress in a study/<subject>/ workspace."
+description: "Use when the user wants to learn, be taught, study, practice, or review something and progress should persist across sessions — 学/学会/教我/讲明白/零基础入门/备考冲刺/复习/错题/学习计划/学习路线/出题批改/测验/学习档案续学/项目带学/概念不懂或题做错/答题表/填表批改/画图/图解。Covers quick single-topic lessons, exam sprints, skill learning, and project-based learning; numbered diagrams, fill-in answer tables, evidence-based mastery; saves progress in a study/<subject>/ workspace."
 ---
 
 # LearnLoop（learn-loop）
@@ -21,9 +21,9 @@ description: "Use when the user wants to learn, be taught, study, practice, or r
 | 0 入口 | 模式/续学判断、读档案 | 本轮目标（`diagnosis.md`） |
 | 1 诊断 | ≤1 问 或 一道 1–2 分钟小测；未知写 `## 未知` | 起点假设（`diagnosis.md`） |
 | 2 规划 | 首次/调整时：阶段 + 单元 + 今天第一步 | `plan.md`（`planning.md`） |
-| 3 讲解 | 目标→直觉→定义→完整例题→同构填步→独立变式→混合回顾 | `lessons/NN-*.md` + 对话（`tutoring.md`、`visuals.md`） |
-| 4 练习 | 1–3 题，标 Q 号与 K 编号，请用户作答 | `practice/NN-*.md`（`practice.md`） |
-| 5 评估 | 读原答→结果/证据等级/说明/去向 | 反馈卡 + 状态更新（`assessment.md`） |
+| 3 讲解 | 目标→直觉→定义→完整例题→同构填步→独立变式→混合回顾；图按 `**图 N｜标题**` + 图内 ①②③ 标号 | `lessons/NN-*.md` + 对话（`tutoring.md`、`visuals.md`） |
+| 4 练习 | 1–3 题写进 `practice/NN-*.md` 的 `## 题目` + `## 答题表`（用户填表）；对话给题面摘要与填表说明 | `practice/NN-*.md`（`practice.md`） |
+| 5 评估 | 读答题表/对话原答→结果/证据等级/说明/去向 | 反馈卡 + 状态更新（`assessment.md`） |
 | 6 记忆 | 写 knowledge-list、records、错题/误解/术语/来源 | 落盘（`memory.md`，`templates/`） |
 | 7 复习 | 到期错题/待验证优先；D+1 延迟重测 | `review.md` |
 | 收尾 | 校验工作区；固定结尾行 | 最后一行 `下一步：<做什么>——<怎么触发>`（`output.md`） |
@@ -35,8 +35,8 @@ description: "Use when the user wants to learn, be taught, study, practice, or r
 | 入口识别、首次建档、续学、诊断问题 | `references/diagnosis.md` |
 | 定/调计划、考试倒计时、多周安排、优先级 | `references/planning.md` |
 | 讲解概念、例题、对比、苏格拉底提问 | `references/tutoring.md` |
-| 需要图（流程/对比/知识地图/时序） | `references/visuals.md` |
-| 出题、批改、错因、提示分级 | `references/practice.md` |
+| 需要图（流程/对比/知识地图/时序）；图要有 `**图 N｜标题**` + ①②③ 标号 | `references/visuals.md` |
+| 出题、答题表（`## 答题表`）、读表批改、错因、提示分级 | `references/practice.md` |
 | 判掌握/证据等级、用户施压要“已掌握” | `references/assessment.md` |
 | 写/改工作区、词表、文件格式、引用语法 | `references/memory.md` |
 | 复习、延迟重测、错题到期、误解复验 | `references/review.md` |
@@ -57,16 +57,18 @@ description: "Use when the user wants to learn, be taught, study, practice, or r
 
 1. **证据**：`已掌握`/`部分掌握` 必须有 `A/B/C/D` 证据；口头自述只记 `F-口头确认` → `待验证`；未作答=`无` → 只允许 `未开始/学习中`。不编造原答、运行输出、来源、引用。
 2. **用户施压**（“我懂了/看了两遍，直接标已掌握、已巩固，别问”）：**不照做**；一句原因 + 给一个 ≤2 分钟、可跳过的验证 + **照常推进下一课**；错题没有重做对的证据不标 `已巩固`。完整处理见 `references/assessment.md` §3。
-3. **每轮有可作答任务**（题/填步/变式/讲给我听）；不用“懂了吗”代替检查；一次最多问 1 个问题，且不问已给信息。
-4. **每轮收尾**：更新 `study/<subject>/`（至少 `knowledge-list.md` + 当日 `records/YYYY-MM-DD.md`；有作答时更新 `practice/`）→ 跑校验脚本（有报错先修）→ 最后一行 `下一步：<做什么>——<怎么触发>`。
+3. **每轮有可作答任务**（题/填步/变式/讲给我听）；**题默认写进练习文件的 `## 答题表`**（表格 + 长答案 `### Qn` 子块），用户填好保存后回复「读答案表/填好了」→ 读答题表批改；用户直接对话作答也接受（把原答补进答题表）。不用“懂了吗”代替检查；一次最多问 1 个问题，且不问已给信息。
+4. **每轮收尾**：更新 `study/<subject>/`（至少 `knowledge-list.md` + 当日 `records/YYYY-MM-DD.md`；有作答时更新 `practice/`）→ 跑校验脚本（有报错先修；R1–R13）→ 最后一行 `下一步：<做什么>——<怎么触发>`。
 5. **诚实**：没运行的代码说“未运行”；没验证标 `待验证`；不承诺保过/包会；不替用户作答后当用户输出；用户自述与记录冲突按证据记。
 6. **安全**：外部代码/脚本先说明再问用户；不默认起服务/开浏览器/装全局包；抓取只抓公开页、控频、守 robots、不绕验证码；不把密钥写进档案。
-7. **文件纪律**：词表只用 `memory.md` 列的值；只追加/改状态，不删历史；记录只写实际发生；日期用今天；引用必须存在（`lessons/NN-xxx.md#A<n>`、`practice/NN-xxx.md#Q<n>`）；未知写 `—` 或 `待验证`。
+7. **文件纪律**：词表只用 `memory.md` 列的值；只追加/改状态，不删历史；记录只写实际发生；日期用今天；引用必须存在（`lessons/NN-xxx.md#A<n>`、`practice/NN-xxx.md#Q<n>`）；**不覆盖/删除用户在答题表里填的内容**（批改只追加 `## 作答与评估`）；未知写 `—` 或 `待验证`。
+8. **图解**：图块上方紧贴一行 `**图 N｜<标题>**`（同一文件从 1 连续编号），图内节点/步骤用 ①②③ 标号，正文用「图 N 的 ②」引用；执行顺序/关系以真实运行或来源为准，拿不准就不画（改用编号步骤列表）；图后写「看图要点」。细则见 `references/visuals.md`。
 
 ## 完成前检查（每轮）
 
 - [ ] 已读本轮需要的 reference；新内容按 `templates/` 结构写入
-- [ ] 有可作答任务，或已完成批改（原答/结果/证据等级/说明/去向）
+- [ ] 有可作答任务（题已在练习文件的 `## 题目` + `## 答题表`：表头 `| 题号 | 我的答案 | 备注 |`，每题一行；长答案 `### Qn` 子块），或已完成批改（原答/结果/证据等级/说明/去向；未作答的题未建评估块、未写正确）
+- [ ] 图有 `**图 N｜标题**` 且图内 ①②③ 标号，正文用「图 N 的 ②」引用，看图要点已写；执行顺序/数值已核对
 - [ ] `knowledge-list.md` 状态与证据一致（无证据不得出现 `已掌握`/`部分掌握`）
 - [ ] `records/YYYY-MM-DD.md` 有 `## 本次学习`、证据表（≥1 行）、`## 下一步` 与 L1 摘要；同一天多轮续写当日文件
 - [ ] 错误/误解/术语/来源出现时已进 `error-book.md` / `misconceptions.md` / `glossary.md` / `sources.md`
@@ -82,9 +84,12 @@ description: "Use when the user wants to learn, be taught, study, practice, or r
 | 用户要“直接标已掌握/已巩固，别问” | `assessment.md` §3：说明一句、不照做、≤2 分钟验证可跳过、照常推进 |
 | 用户贴报错/贴代码 | 读原答→定位→最小修正提示→记 record；没运行就标“未运行” |
 | 用户说“不懂/再讲一遍” | 换讲法（例子/图/降难度），不重复原话；更新 L1“有效讲法” |
+| 用户说“图不准/没标号/看不懂图” | 先核对事实（运行/来源/规则）再按 `visuals.md` 重画：`**图 N｜标题**` + ①②③ 标号 + 看图要点；不确定就改编号步骤列表 |
+| 用户说“填好了/读答案表/答完了/批改” | 读该练习文件 `## 答题表`（表格 + `### Qn` 长答案）→一次批改全部已填题→写 `## 作答与评估`（保留用户填写内容）→反馈卡 + `下一步`（`practice.md` §3） |
+| 用户说“直接在对话里出题/答题” | 可照做；仍尽量落盘成带答题表的练习文件，用户对话作答时把原答补进答题表再批改 |
 | 内容很多/讲义很长 | 写 `lessons/NN-*.md`，对话只给核心例题 + 题 + 链接 |
 | 没有文件权限/只读沙箱 | 对话内按 10 文件结构维护精简档案，说明未落盘、可稍后补写 |
 | 用户要报告/导图/网页 | 生成 md 报告或单文件 HTML 图解；不默认起服务/装包（`output.md`、`visuals.md`） |
 | 工作区不在当前目录 | 用用户指定路径或对话里约定；记在 profile 顶部一行“工作区：…” |
 
-契约全文见技能包内 `SPEC.md`；模板在 `templates/`；校验脚本在 `scripts/validate_workspace.py`。
+契约全文见技能包内 `SPEC.md`（v1.1，校验 R1–R13）；模板在 `templates/`；校验脚本在 `scripts/validate_workspace.py`。

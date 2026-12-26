@@ -34,14 +34,15 @@ PKG = OUT / "learn-loop"
 
 SLUG = "learn-loop"
 DISPLAY_NAME = "学环 LearnLoop"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 LICENSE = "MIT"
 TAGS = ["学习", "教育", "学习计划", "考试冲刺", "间隔复习", "错题本", "学习档案", "learning"]
 SUMMARY = (
     "把任何学习请求变成可续学的闭环：先诊断、再规划，分步讲解与练习，"
-    "用证据判断是否真的学会；错题、误解与进度自动记进 study/ 学习档案，"
-    "换会话一句话就能续学。支持 quick（限时讲透一个概念或一道题）、"
-    "exam（考试冲刺）、skill（几周学会一项技能）、project（边做项目边学）四种模式。"
+    "用证据判断是否真的学会；图带编号、题写进答题表（填好保存→AI 读表批改），"
+    "错题、误解与进度自动记进 study/ 学习档案，换会话一句话就能续学。"
+    "支持 quick（限时讲透一个概念或一道题）、exam（考试冲刺）、"
+    "skill（几周学会一项技能）、project（边做项目边学）四种模式。"
 )
 
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")

@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.1.0 — 2026-12-26
+
+来自真实使用反馈的两项体验升级 + 亮点/宣传升级：
+
+- **编号图解（R12）**：所有 Mermaid / ASCII 图块必须带 `**图 N｜<标题>**`（同文件从 1 连续）、图内 ①②③ 标号、正文用「图 N 的 ②」引用、图后写看图要点；执行顺序/数值以真实运行或逐行推导为准（拿不准改用编号步骤列表）。`references/visuals.md` 重写；`templates/lesson.md` 增图规范；fixture `lessons/02-decorators.md` 加示例图。
+- **答题表（R13）**：出题默认写进练习文件的 `## 题目` + `## 答题表（在这里填写）`（表头 `| 题号 | 我的答案 | 备注 |`，每题一行；代码/长答案写 `### Qn` 子块）。用户填完保存后回复「读答案表/填好了/答完了/批改」，AI 一次读表批改、在 `## 作答与评估` 追加评估块，**不覆盖用户填写内容**；空白/占位算未作答；有答题表时评估区可空（R6 放宽）、无答题表旧格式仍合法。`references/practice.md` 重写；`tutoring.md`/`assessment.md`/`memory.md`/`review.md`/`output.md`/`SKILL.md` 同步；`templates/practice.md` 重写。
+- **校验器**：R1–R13（新增 R12 图解、R13 答题表；R6 放宽）；`tests/` 60 个 unittest（原 45 + R12 9 + R13 6，先红后绿）；fixture 两个（python-decorator 更新、python-answer-sheet 新增）均 0 errors。
+- **评测**：新增 C6 读答题表批改场景与 fixture；rubric 升 v1.1（C1–C5 追加图/答题表断言、新增 C6-1..C6-6）；`evals/check_generic.py` 增加 v1.1 统计。
+- **文档**：SPEC v1.1（§3.2 图/答题表、§3.4 R12/R13/R6、§7 变更）；README/CHANGELOG/发布脚本版本 1.1.0；宣传素材更新。
+
 ## v1.0.0 — 2026-12-21
 
 首个交付版本：

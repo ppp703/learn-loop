@@ -14,6 +14,50 @@ import validate_workspace as v  # noqa: E402
 
 FIXTURE = ROOT.parent / "evals" / "fixtures" / "python-decorator" / "study" / "python"
 
+FIG_VALID = "\n".join(
+    [
+        "",
+        "**图 1｜函数调用**",
+        "```mermaid",
+        "flowchart LR",
+        '  A["① 定义 f"] --> B["② 调用 f()"] --> C["③ 返回结果"]',
+        "```",
+        "",
+        "```text",
+        "运行结果：3",
+        "```",
+        "",
+    ]
+)
+
+ANSWER_TABLE_PRACTICE = """# 练习 02 · 答题表
+
+- 日期：2026-12-21
+- 关联课次：lessons/01-basics.md
+- 知识点：K01
+
+## 题目
+### Q1（K01 · 基础 · 来源：自编）
+写一个函数。
+
+- 参考答案：def f(): pass
+- 评分点：定义正确
+
+## 答题表（在这里填写）
+> 短答案填在「我的答案」列；代码/长答案写在表格下方同题号的 `### Qn` 里。保存后回复「读答案表」。
+
+| 题号 | 我的答案 | 备注 |
+|---|---|---|
+| Q1 |  |  |
+
+### Q1（代码/长答案写这里，短答案可留空）
+```python
+# 在这里写
+```
+
+## 作答与评估
+"""
+
 BASE = {
     "profile.md": """# 学习画像 · python
 
@@ -175,6 +219,15 @@ class ValidatorTest(unittest.TestCase):
         text = p.read_text(encoding="utf-8")
         self.assertIn(old, text)
         p.write_text(text.replace(old, new), encoding="utf-8")
+
+    def append(self, rel, text):
+        p = self.dir / rel
+        p.write_text(p.read_text(encoding="utf-8") + text, encoding="utf-8")
+
+    def write_file(self, rel, text):
+        p = self.dir / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
 
     def errors(self):
         return v.validate(self.dir)
@@ -403,6 +456,128 @@ class ValidatorTest(unittest.TestCase):
         self.mutate("sources.md", "| 自编 | 自编 | — | 练习 |\n", "")
         self.assertRule("R1") if False else None
         self.assertTrue(self.errors(), "sources without data rows must produce an error")
+
+    # --- R12: numbered, labelled diagrams ---
+    def test_r12_valid_mermaid_figure_passes(self):
+        self.append("lessons/01-basics.md", FIG_VALID)
+        self.assertEqual(self.errors(), [])
+
+    def test_r12_missing_caption(self):
+        self.append(
+            "lessons/01-basics.md",
+            "\n```mermaid\nflowchart LR\n  A[\"① 调用 f\"] --> B[\"② 返回\"]\n```\n",
+        )
+        self.assertRule("R12")
+
+    def test_r12_missing_labels(self):
+        self.append(
+            "lessons/01-basics.md",
+            "\n**图 1｜函数调用**\n```mermaid\nflowchart LR\n  A[\"定义 f\"] --> B[\"调用 f\"]\n```\n",
+        )
+        self.assertRule("R12")
+
+    def test_r12_bad_caption_format(self):
+        self.append(
+            "lessons/01-basics.md",
+            "\n图 1 函数调用\n```mermaid\nflowchart LR\n  A[\"① 开始\"]\n```\n",
+        )
+        self.assertRule("R12")
+
+    def test_r12_sequence_must_start_at_one(self):
+        self.append("lessons/01-basics.md", FIG_VALID.replace("**图 1｜", "**图 2｜"))
+        self.assertRule("R12")
+
+    def test_r12_sequence_gap(self):
+        fig = "\n".join(
+            [
+                "",
+                "**图 1｜函数调用**",
+                "```mermaid",
+                "flowchart LR",
+                '  A["① 调用 f"] --> B["② 返回"]',
+                "```",
+                "",
+                "**图 3｜调用栈**",
+                "```mermaid",
+                "flowchart TD",
+                '  A["① 压栈"] --> B["② 弹栈"]',
+                "```",
+                "",
+            ]
+        )
+        self.append("lessons/01-basics.md", fig)
+        self.assertRule("R12")
+
+    def test_r12_ascii_figure_passes_and_text_block_ignored(self):
+        block = "\n".join(
+            [
+                "",
+                "**图 1｜装饰器执行顺序**",
+                "```ascii",
+                "① 调用 repeat(3) → ② 得到装饰器 → ③ 装饰函数",
+                "```",
+                "",
+                "```text",
+                "一段普通文本输出，不是图",
+                "```",
+                "",
+            ]
+        )
+        self.append("lessons/01-basics.md", block)
+        self.assertEqual(self.errors(), [])
+
+    def test_r12_unclosed_block(self):
+        self.append(
+            "lessons/01-basics.md",
+            "\n**图 1｜流程**\n```mermaid\nflowchart LR\n  A[\"① 开始\"] --> B[\"② 结束\"]\n",
+        )
+        self.assertRule("R12")
+
+    def test_r12_ascii_requires_caption(self):
+        self.append(
+            "lessons/01-basics.md",
+            "\n```ascii\n① 开始 → ② 结束\n```\n",
+        )
+        self.assertRule("R12")
+
+    # --- R13: answer table ---
+    def test_r13_answer_table_empty_eval_allowed(self):
+        self.write_file("practice/02-answer.md", ANSWER_TABLE_PRACTICE)
+        self.assertEqual(self.errors(), [])
+
+    def test_r13_bad_header(self):
+        self.write_file("practice/02-answer.md", ANSWER_TABLE_PRACTICE)
+        self.mutate("practice/02-answer.md", "| 题号 | 我的答案 | 备注 |", "| 题号 | 答案 | 备注 |")
+        self.assertRule("R13")
+
+    def test_r13_missing_row(self):
+        self.write_file("practice/02-answer.md", ANSWER_TABLE_PRACTICE)
+        self.mutate("practice/02-answer.md", "| Q1 |  |  |\n", "")
+        self.assertRule("R13")
+
+    def test_r13_unknown_row(self):
+        self.write_file("practice/02-answer.md", ANSWER_TABLE_PRACTICE)
+        self.mutate("practice/02-answer.md", "| Q1 |  |  |\n", "| Q1 |  |  |\n| Q9 | x |  |\n")
+        self.assertRule("R13")
+
+    def test_r13_long_answer_unknown_question(self):
+        self.write_file("practice/02-answer.md", ANSWER_TABLE_PRACTICE)
+        self.mutate(
+            "practice/02-answer.md",
+            "### Q1（代码/长答案写这里，短答案可留空）",
+            "### Q2（代码/长答案写这里，短答案可留空）",
+        )
+        self.assertRule("R13")
+
+    def test_r13_filled_answers_and_eval_pass(self):
+        self.write_file("practice/02-answer.md", ANSWER_TABLE_PRACTICE)
+        self.mutate("practice/02-answer.md", "| Q1 |  |  |", "| Q1 | def f(): pass |  |")
+        self.mutate(
+            "practice/02-answer.md",
+            "## 作答与评估\n",
+            "## 作答与评估\n### Q1\n- 用户原答：def f(): pass\n- 结果：正确\n- 证据等级：C-独立作答\n- 说明：正确\n- 去向：无\n",
+        )
+        self.assertEqual(self.errors(), [])
 
     # --- CLI ---
     def run_cli(self, *args):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a LearnLoop study/<subject>/ workspace (SPEC §3.4, rules R1-R11).
+"""Validate a LearnLoop study/<subject>/ workspace (SPEC §3.4, rules R1-R13).
 
 Usage:
     python validate_workspace.py <subject-workspace-dir> [--json]
@@ -41,6 +41,11 @@ REQUIRED_FILES = [
 ]
 REQUIRED_DIRS = ["lessons", "practice", "records"]
 EMPTY_EVIDENCE = {"", "—", "-", "–", "--", "无"}
+DIAGRAM_LANGS = {"mermaid", "ascii"}
+CAPTION_RE = re.compile(r"^\*\*图\s*(\d+)\s*[｜|:：]\s*\S.*\*\*$")
+CIRCLED_RE = re.compile(r"[\u2460-\u2473]")
+FENCE_OPEN_RE = re.compile(r"^\s*```(\S*)\s*$")
+FENCE_CLOSE_RE = re.compile(r"^\s*```\s*$")
 
 
 class Checker:
@@ -346,8 +351,9 @@ def validate(subject_dir):
                         cur = None
                     elif cur is not None:
                         cur[2].append((ln_no, text))
+            answer_secs = [t for t in secs if t.startswith("答题表")]
             if not eval_blocks:
-                if "作答与评估" in secs:
+                if "作答与评估" in secs and not answer_secs:
                     c.add("R6", rel, secs["作答与评估"][0][0] + 1, "`## 作答与评估` 下至少需要 1 个 `### Q<n>`")
             for q, hln, block in eval_blocks:
                 if q not in questions_by_file[rel]:
@@ -374,6 +380,35 @@ def validate(subject_dir):
                     if tok is None or tok == "":
                         c.add("R6", rel, ev[1], f"`Q{q}` 证据等级 `{ev[0]}` 不合法")
                         c.add("R11", rel, ev[1], f"证据等级 `{ev[0]}` 不在词表")
+            # ---------- R13: answer table (v1.1, optional) ----------
+            for title in answer_secs:
+                sec = secs[title][0]
+                rows = section_rows(lines, sec)
+                header, data = table_rows(rows)
+                if header != ["题号", "我的答案", "备注"]:
+                    c.add("R13", rel, sec[0] + 1, "答题表表头应为 `| 题号 | 我的答案 | 备注 |`")
+                seen_q = set()
+                for ln_no, cs in data:
+                    if not cs or not cs[0]:
+                        continue
+                    m = re.match(r"^Q(\d+)$", cs[0])
+                    if not m:
+                        c.add("R13", rel, ln_no, f"答题表行 `{cs[0]}` 应为 `Q<n>`")
+                        continue
+                    q = int(m.group(1))
+                    if q in seen_q:
+                        c.add("R13", rel, ln_no, f"答题表 `Q{q}` 重复")
+                    seen_q.add(q)
+                qset = set(q_nums)
+                missing = sorted(qset - seen_q)
+                if missing:
+                    c.add("R13", rel, sec[0] + 1, "答题表缺少题号行：" + "、".join(f"Q{q}" for q in missing))
+                for q in sorted(seen_q - qset):
+                    c.add("R13", rel, sec[0] + 1, f"答题表 `Q{q}` 在题目区不存在")
+                for ln_no, text in rows:
+                    m = re.match(r"^###\s+Q(\d+)", text)
+                    if m and int(m.group(1)) not in qset:
+                        c.add("R13", rel, ln_no, f"答题表长答案区 `Q{m.group(1)}` 在题目区不存在")
             kline = None
             kline_ln = 0
             for i, ln in enumerate(lines, 1):
@@ -597,6 +632,51 @@ def validate(subject_dir):
             for kid in k_ids(ln):
                 if kid not in ks:
                     c.add("R10", name, ln_no, f"知识点 `{kid}` 不在知识清单")
+
+    # ---------- R12: numbered, labelled diagrams (v1.1) ----------
+    for p in all_md:
+        rel = p.relative_to(root).as_posix()
+        lines = c.read(rel)
+        if lines is None:
+            continue
+        expected = 1
+        i = 0
+        n = len(lines)
+        while i < n:
+            m = FENCE_OPEN_RE.match(lines[i])
+            if not m:
+                i += 1
+                continue
+            lang = m.group(1).strip().lower()
+            j = i + 1
+            while j < n and not FENCE_CLOSE_RE.match(lines[j]):
+                j += 1
+            if j >= n:
+                if lang in DIAGRAM_LANGS:
+                    c.add("R12", rel, i + 1, "图块未闭合（缺少结尾 ```）")
+                break
+            if lang in DIAGRAM_LANGS:
+                prev = i - 1
+                while prev >= 0 and not lines[prev].strip():
+                    prev -= 1
+                cap = lines[prev].strip() if prev >= 0 else ""
+                cm = CAPTION_RE.match(cap)
+                if not cm:
+                    c.add("R12", rel, i + 1, "图块前一行应为 `**图 N｜<标题>**` 图号标题")
+                else:
+                    num = int(cm.group(1))
+                    if num != expected:
+                        c.add(
+                            "R12",
+                            rel,
+                            i + 1,
+                            f"图号须在同一文件内从 1 连续编号（期望 图 {expected}，实际 图 {num}）",
+                        )
+                    expected = num + 1
+                block = "\n".join(lines[i + 1 : j])
+                if not CIRCLED_RE.search(block):
+                    c.add("R12", rel, i + 1, "图块内缺少标号（用 ① ② ③ 标出节点/步骤）")
+            i = j + 1
 
     # ---------- dedupe + stable order ----------
     seen = set()

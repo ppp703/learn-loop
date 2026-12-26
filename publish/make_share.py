@@ -101,15 +101,20 @@ def make_poster() -> Path:
     paste_icon(img, 128, (M, 60))
     draw.text((216, 66), "学环 LearnLoop", font=font(FONT_BOLD, 58), fill=WHITE)
     draw.text((216, 146), "让 AI 真正把你教会，还记住你学到哪儿", font=font(FONT_REG, 28), fill=GOLD)
+    badge = "v1.1 答题表 + 编号图解"
+    bf = font(FONT_BOLD, 21)
+    bw = int(bf.getlength(badge)) + 28
+    rounded(draw, (W - M - bw, 60, W - M, 104), 20, fill=(58, 54, 96), outline=(253, 230, 138), width=2)
+    draw.text((W - M - bw // 2, 82), badge, font=bf, fill=GOLD, anchor="mm")
 
     draw.line((M, 232, W - M, 232), fill=(99, 102, 241, 110), width=2)
 
     # ---- highlights ----
     items = [
-        (GOLD, "讲完就练", "每节配填步题 + 变式题，不是甩给你一段总结"),
+        (GOLD, "讲完就练，填表就批", "每节配填步题 + 变式题；答案写进答题表，回「读答案表」一次批改"),
         (INDIGO, "按证据判掌握", "只认你的作答和运行结果；答错、答不上就换个讲法"),
-        (EMERALD, "学习档案可续", "进度、错题、误解写进 study/<学科>/，换会话、换 Agent 接着学"),
-        (PINK, "四种模式", "20 分钟速学 · 考试冲刺 · 技能路线 · 项目带学"),
+        (EMERALD, "图有编号，看得懂", "图 N｜标题 + ①②③ 标号 + 看图要点；顺序数值以真实运行/推导为准"),
+        (PINK, "学习档案可续 + 四种模式", "进度/错题/误解写进 study/<学科>/；20 分钟速学·冲刺·技能·项目"),
     ]
     y = 262
     for i, (color, lead, desc) in enumerate(items):
@@ -162,7 +167,7 @@ def make_preview() -> Path:
     draw.text((M + 118, 62), "学环 LearnLoop", font=font(FONT_BOLD, 54), fill=WHITE)
     draw.text((M + 118, 134), "让 AI 真正把你教会，还记住你学到哪儿", font=font(FONT_REG, 26), fill=GOLD)
 
-    chips = [(GOLD, "讲完就练", 64), (INDIGO, "按证据判掌握", 360), (EMERALD, "学习档案可续", 700)]
+    chips = [(GOLD, "填表就批", 64), (INDIGO, "图有编号", 300), (EMERALD, "按证据判掌握", 540)]
     for color, text, x in chips:
         draw.ellipse((x, 232, x + 16, 248), fill=color)
         draw.text((x + 28, 220), text, font=font(FONT_BOLD, 30), fill=WHITE)

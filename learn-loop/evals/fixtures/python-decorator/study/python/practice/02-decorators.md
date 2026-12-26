@@ -14,6 +14,27 @@
 - 参考答案：`greet = repeat(3)(greet)`，先 `repeat(3)` 得到装饰器，再作用到 `greet`
 - 评分点：能写出两次调用顺序
 
+## 答题表（在这里填写）
+把答案写进「我的答案」列；代码/长答案写进下面的 `### Qn` 子块；保存后回复「读答案表」。
+| 题号 | 我的答案 | 备注 |
+| --- | --- | --- |
+| Q1 | 见下方 Q1 | 独立完成 |
+| Q2 | 见下方 Q2 | 顺序不确定 |
+
+### Q1（代码/长答案写这里，短答案可留空）
+```python
+def log(func):
+    def wrapper(*a, **k):
+        print("[call] greet")
+        r = func(*a, **k)
+        print("[done] greet")
+        return r
+    return wrapper
+```
+
+### Q2（代码/长答案写这里，短答案可留空）
+不会，先执行 repeat？还是先执行 greet？
+
 ## 作答与评估
 ### Q1
 - 用户原答：`def log(func): def wrapper(*a, **k): print("[call] greet"); r = func(*a, **k); print("[done] greet"); return r; return wrapper`
