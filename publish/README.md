@@ -6,9 +6,10 @@
 |---|---|
 | `learn-loop-1.1.0.zip` | **上传到 SkillHub 的包**（v1.1：图有编号 + 答题表 + 校验 R1–R13；SKILL.md 在 zip 根目录） |
 | `learn-loop/` | 同内容文件夹（发布页可选“选择文件夹”上传） |
-| `learn-loop-icon.png` | 可选头像（512×512 PNG，深蓝底 + 学 + 循环箭头） |
+| `learn-loop-icon.png` | 可选头像（512×512 PNG；暖纸底 + 墨色手绘圆相 + 宋体“学” + 顶部缺口朱砂点，编辑 / 文房风格） |
 | `build_publish.py` | 生成 `learn-loop/` 与 zip，并校验发布规则 |
-| `make_icon.py` | 生成头像（需要 Pillow 与 Windows 微软雅黑字体） |
+| `make_icon.py` | 生成头像（需要 Pillow、numpy 与 Windows 的 Noto Serif SC 字体） |
+| `make_share.py` | 生成竖版海报与 GitHub 社交预览图（需要 Pillow、numpy、qrcode，与头像同一视觉体系） |
 
 > `learn-loop/` 源包 frontmatter 保持 `name` + `description`（DSH 触发评测基于它）；
 > `publish/learn-loop/` 是衍生物，只多了 SkillHub 要求的元数据：
@@ -70,12 +71,14 @@
 
 ```powershell
 python publish\build_publish.py   # 生成 publish/learn-loop/ 与 publish/learn-loop-1.1.0.zip
-python publish\make_icon.py       # 重新生成头像（可选）
-python publish\make_share.py      # 生成分享海报与 GitHub 社交预览图（需要 Pillow + qrcode）
+python publish\make_icon.py       # 重新生成头像（需要 Pillow + numpy + Noto Serif SC）
+python publish\make_share.py      # 生成分享海报与 GitHub 社交预览图（需要 Pillow + numpy + qrcode）
 ```
+
+> 图标与分享图已统一为「暖纸 + 墨色 + 朱砂 + 宋体」的编辑风视觉（2026-12-26 重做，替代旧的深蓝渐变版）。改头像后记得到 SkillHub 重新上传头像；分享图改动后在 GitHub 仓库 Settings → Social preview 重新上传。
 
 ## 分享物料
 
-- `learn-loop-share.png`：1080×1440 竖版海报，含 GitHub 仓库二维码、安装命令与卖点，适合朋友圈/群聊/小红书。
-- `learn-loop-social-preview.png`：1280×640，在 GitHub 仓库 Settings → Social preview 手动上传。
+- `learn-loop-share.png`：1080×1440 竖版海报（暖纸 + 墨色圆相 + 宋体），含 GitHub 仓库二维码、安装命令、四个卖点与 Star / 收藏引导，适合朋友圈/群聊/小红书。
+- `learn-loop-social-preview.png`：1280×640 GitHub 社交预览图（同风格），在仓库 Settings → Social preview 手动上传。
 - 分享文案与“引导 Star / 收藏”话术见仓库根目录 [SHARE.md](../SHARE.md)。

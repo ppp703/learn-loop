@@ -1,200 +1,243 @@
 #!/usr/bin/env python3
-"""Generate share materials for learn-loop.
+"""Generate the learn-loop share poster and GitHub social preview (editorial style).
+
+Outputs:
+    publish/learn-loop-share.png            1080x1440  小红书 / 朋友圈 / 群分享
+    publish/learn-loop-social-preview.png   1280x640   GitHub Settings -> Social preview
+
+Design: the same warm paper / ink enso / Songti / vermilion system as make_icon.py.
+No gradients, no gloss, no neon.
 
 Usage:
     python publish/make_share.py
 
-Requires Pillow, qrcode, and Microsoft YaHei / Consolas fonts (Windows).
-Outputs:
-    publish/learn-loop-share.png           1080x1440 share poster (moments / group chats)
-    publish/learn-loop-social-preview.png  1280x640 GitHub social preview
+Requires Pillow + numpy + qrcode (pip install qrcode).
+Fonts (Windows): Noto Serif SC + Noto Sans SC variable fonts, Consolas.
 """
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
+import numpy as np
 import qrcode
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
-HERE = Path(__file__).resolve().parent
-ICON = HERE / "learn-loop-icon.png"
+from make_icon import (
+    HERE,
+    INK,
+    MUTED,
+    PAPER_BOTTOM,
+    PAPER_TOP,
+    VERMILION,
+    _dry_tail,
+    _enso_layer,
+    _seal_dot,
+    centered_text,
+    mono,
+    paper,
+    serif,
+)
+
+REPO_URL = "https://github.com/ppp703/learn-loop"
+SKILLHUB_URL = "https://skillhub.cn/skills/user_d6716eda/learn-loop"
+INSTALL_CMD = "npx skills add ppp703/learn-loop"
 POSTER_OUT = HERE / "learn-loop-share.png"
 PREVIEW_OUT = HERE / "learn-loop-social-preview.png"
 
-REPO_URL = "https://github.com/ppp703/learn-loop"
-REPO_SHORT = "github.com/ppp703/learn-loop"
-SKILLHUB_SHORT = "skillhub.cn/skills/user_d6716eda/learn-loop"
-INSTALL = "npx skills add ppp703/learn-loop"
+FONT_SANS = r"C:\Windows\Fonts\NotoSansSC-VF.ttf"
+SANS_FALLBACKS = [r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\simhei.ttf"]
 
-FONT_BOLD = r"C:\Windows\Fonts\msyhbd.ttc"
-FONT_REG = r"C:\Windows\Fonts\msyh.ttc"
-FONT_MONO = r"C:\Windows\Fonts\consola.ttf"
-FONT_MONO_B = r"C:\Windows\Fonts\consolab.ttf"
-
-GOLD = (253, 230, 138)
-INDIGO = (165, 180, 252)
-EMERALD = (110, 231, 183)
-PINK = (244, 114, 182)
-WHITE = (248, 250, 252)
-MUTED = (203, 213, 225)
-DIM = (148, 163, 184)
-DARK = (15, 23, 42)
+HAIR = (198, 190, 176, 255)
+CARD_FILL = (33, 30, 26, 255)
+CARD_LABEL = (218, 210, 196, 255)
+CARD_TEXT = (250, 246, 238, 255)
+QR_BG = (252, 250, 245)
+QR_LINE = (204, 196, 182, 255)
 
 
-def gradient(size: tuple[int, int], tl=(15, 23, 42), br=(49, 46, 129)) -> Image.Image:
-    w, h = size
-    strip = Image.new("RGB", (1, h))
-    px = strip.load()
-    for y in range(h):
-        t = y / (h - 1)
-        px[0, y] = tuple(round(a + (b - a) * t) for a, b in zip(tl, br))
-    return strip.resize((w, h)).convert("RGBA")
+def sans(size: int, weight: str = "Regular") -> ImageFont.FreeTypeFont:
+    """Noto Sans SC at a chosen weight, with graceful fallbacks."""
+    path = FONT_SANS
+    if not Path(path).exists():
+        for cand in SANS_FALLBACKS:
+            if Path(cand).exists():
+                path = cand
+                break
+    font = ImageFont.truetype(path, size)
+    try:
+        names = [n.decode() if isinstance(n, bytes) else n for n in font.get_variation_names()]
+        if weight in names:
+            font.set_variation_by_name(weight.encode() if isinstance(names[0], bytes) else weight)
+    except Exception:
+        pass
+    return font
 
 
-def add_glow(img: Image.Image, cx: int, cy: int, r: int, color: tuple[int, int, int], alpha: int) -> None:
-    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(*color, alpha))
-    layer = layer.filter(ImageFilter.GaussianBlur(r // 2))
-    img.alpha_composite(layer)
+def tracked(draw: ImageDraw.ImageDraw, x: float, y: float, text: str, font, fill, tracking: float = 0.0, align: str = "left") -> None:
+    """Draw text with letter spacing; align left / center / right around x."""
+    total = sum(draw.textlength(ch, font=font) for ch in text) + tracking * max(0, len(text) - 1)
+    if align == "center":
+        x -= total / 2
+    elif align == "right":
+        x -= total
+    cx = x
+    for ch in text:
+        draw.text((cx, y), ch, font=font, fill=fill)
+        cx += draw.textlength(ch, font=font) + tracking
 
 
-def font(path: str, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(path, size)
+def draw_mark(img: Image.Image, cx: int, cy: int, r: float, char_px: int, dot_r: float, base_w: float, char_dy: float = 0.0) -> None:
+    """Paste the enso + 学 + 朱砂点 mark directly on a paper canvas."""
+    size = img.width
+    enso = _enso_layer(size / 2, size / 2, r, base_w, size=size)
+    dry = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    _dry_tail(dry, size / 2, size / 2, r, base_w)
+    enso.alpha_composite(dry)
+    ox, oy = int(round(cx - size / 2)), int(round(cy - size / 2))
+    img.paste(enso, (ox, oy), enso)
+    draw = ImageDraw.Draw(img, "RGBA")
+    centered_text(draw, (cx, cy + char_dy), "学", serif(int(char_px), "Black"), (*INK, 255))
+    _seal_dot(draw, cx, cy, dot_r, 265.0, r)
 
 
-def fit_font(path: str, size: int, text: str, max_w: int) -> ImageFont.FreeTypeFont:
-    while size > 10:
-        f = ImageFont.truetype(path, size)
-        if f.getlength(text) <= max_w:
-            return f
-        size -= 1
-    return ImageFont.truetype(path, size)
-
-
-def paste_icon(img: Image.Image, size: int, pos: tuple[int, int]) -> None:
-    icon = Image.open(ICON).convert("RGBA").resize((size, size), Image.LANCZOS)
-    img.alpha_composite(icon, pos)
-
-
-def qr_image(url: str, px: int) -> Image.Image:
-    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=8, border=2)
+def qr_image(url: str, size: int) -> Image.Image:
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=1, box_size=10)
     qr.add_data(url)
     qr.make(fit=True)
-    im = qr.make_image(fill_color=DARK, back_color="white").convert("RGB")
-    return im.resize((px, px), Image.NEAREST)
+    img = qr.make_image(fill_color=INK, back_color=QR_BG)
+    img = img.get_image() if hasattr(img, "get_image") else img
+    return img.convert("RGB").resize((size, size), Image.LANCZOS)
 
 
-def rounded(draw: ImageDraw.ImageDraw, box, radius, fill=None, outline=None, width=1) -> None:
-    draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
+def paste_qr(img: Image.Image, x: int, y: int, card: int, url: str, pad: int = 9, radius: int = 16) -> None:
+    draw = ImageDraw.Draw(img, "RGBA")
+    draw.rounded_rectangle((x, y, x + card, y + card), radius=radius, fill=(*QR_BG, 255), outline=QR_LINE, width=2)
+    q = qr_image(url, card - 2 * pad)
+    img.paste(q, (x + pad, y + pad))
 
 
-def make_poster() -> Path:
+def soft_grain(img: Image.Image, amount: float = 1.5, seed: int = 5) -> Image.Image:
+    """Smooth paper tooth at half resolution: keeps the texture, keeps PNG small."""
+    w, h = img.size
+    rng = np.random.default_rng(seed)
+    n = rng.normal(0.0, 1.0, (h // 2 + 1, w // 2 + 1))
+    n8 = np.clip(128 + n * 24, 0, 255).astype(np.uint8)
+    up = np.array(Image.fromarray(n8).resize((w, h), Image.BICUBIC), dtype=np.float32) - 128.0
+    base = np.asarray(img, dtype=np.float32) + ((up / 24.0) * amount)[..., None]
+    return Image.fromarray(np.clip(base, 0, 255).astype(np.uint8), "RGB")
+
+
+def install_card(img: Image.Image, box: tuple[int, int, int, int], label: str, label_font, cmd_font, pad_x: int) -> None:
+    x0, y0, x1, y1 = box
+    draw = ImageDraw.Draw(img, "RGBA")
+    draw.rounded_rectangle(box, radius=22, fill=CARD_FILL)
+    draw.text((x0 + pad_x, y0 + 14), label, font=label_font, fill=CARD_LABEL)
+    draw.text((x0 + pad_x, y0 + 42), INSTALL_CMD, font=cmd_font, fill=CARD_TEXT)
+
+
+def make_poster() -> Image.Image:
     W, H = 1080, 1440
-    img = gradient((W, H))
-    add_glow(img, 980, 120, 360, (99, 102, 241), 70)
-    add_glow(img, 80, 1360, 380, (253, 224, 71), 32)
+    img = paper((W, H), seed=17, grain=0.0)
     draw = ImageDraw.Draw(img, "RGBA")
-    M = 64
+    draw.rounded_rectangle((36, 36, W - 36, H - 36), radius=54, outline=HAIR, width=2)
 
-    paste_icon(img, 128, (M, 60))
-    draw.text((216, 66), "学环 LearnLoop", font=font(FONT_BOLD, 58), fill=WHITE)
-    draw.text((216, 146), "让 AI 真正把你教会，还记住你学到哪儿", font=font(FONT_REG, 28), fill=GOLD)
-    badge = "v1.1 答题表 + 编号图解"
-    bf = font(FONT_BOLD, 21)
-    bw = int(bf.getlength(badge)) + 28
-    rounded(draw, (W - M - bw, 60, W - M, 104), 20, fill=(58, 54, 96), outline=(253, 230, 138), width=2)
-    draw.text((W - M - bw // 2, 82), badge, font=bf, fill=GOLD, anchor="mm")
+    tracked(draw, 84, 92, "AI 学习技能 · 学环 LearnLoop", sans(22, "Medium"), MUTED, tracking=4)
+    tracked(draw, W - 84, 94, "v1.1 · 开源 MIT", sans(20, "Medium"), MUTED, tracking=3, align="right")
+    draw.line((84, 136, W - 84, 136), fill=HAIR, width=2)
 
-    draw.line((M, 232, W - M, 232), fill=(99, 102, 241, 110), width=2)
+    draw_mark(img, 540, 292, r=138, char_px=172, dot_r=8.4, base_w=12.0, char_dy=-4)
+    draw = ImageDraw.Draw(img, "RGBA")
 
-    # ---- highlights ----
-    items = [
-        (GOLD, "讲完就练，填表就批", "每节配填步题 + 变式题；答案写进答题表，回「读答案表」一次批改"),
-        (INDIGO, "按证据判掌握", "只认你的作答和运行结果；答错、答不上就换个讲法"),
-        (EMERALD, "图有编号，看得懂", "图 N｜标题 + ①②③ 标号 + 看图要点；顺序数值以真实运行/推导为准"),
-        (PINK, "学习档案可续 + 四种模式", "进度/错题/误解写进 study/<学科>/；20 分钟速学·冲刺·技能·项目"),
+    draw.text((W / 2, 450), "学环 LearnLoop", font=serif(78, "Black"), fill=INK, anchor="ma")
+    draw.text((W / 2, 560), "让 AI 真正把你教会，还记住你学到哪儿", font=sans(32, "Medium"), fill=INK, anchor="ma")
+    draw.text((W / 2, 612), "把「讲完就练、按证据判掌握、档案可续」做成一个可安装的 Agent 技能", font=sans(20, "Regular"), fill=MUTED, anchor="ma")
+
+    draw.line((84, 650, W - 84, 650), fill=HAIR, width=2)
+
+    points = [
+        ("01", "填表就批", "每节配填步题 + 变式题；答案写进答题表，回「读答题表」一次批改"),
+        ("02", "图有编号", "图 N 编号 + ①②③ 标号 + 看图要点；顺序以真实运行 / 推导为准"),
+        ("03", "按证据判掌握", "只认你的作答和运行结果；答错、答不上就换个讲法，不糊弄"),
+        ("04", "档案可续 · 四种模式", "进度 / 错题 / 误解写进 study/<学科>/；20 分钟速学 · 冲刺 · 技能 · 项目"),
     ]
-    y = 262
-    for i, (color, lead, desc) in enumerate(items):
-        cy = y + 18
-        draw.ellipse((M + 8, cy - 8, M + 24, cy + 8), fill=color)
-        draw.text((M + 44, y), lead, font=font(FONT_BOLD, 32), fill=WHITE)
-        draw.text((M + 44, y + 42), desc, font=font(FONT_REG, 25), fill=MUTED)
-        y += 96
+    y = 668
+    for num, title, sub in points:
+        draw.text((84, y + 4), num, font=serif(27, "Bold"), fill=VERMILION)
+        draw.text((140, y), title, font=serif(36, "Black"), fill=INK)
+        draw.text((140, y + 48), sub, font=sans(21, "Regular"), fill=MUTED)
+        y += 84
 
-    # ---- install box ----
-    by0, by1 = 692, 864
-    rounded(draw, (M, by0, W - M, by1), 26, fill=(28, 33, 84), outline=(129, 140, 248), width=2)
-    draw.text((M + 32, by0 + 22), "安装（发给 AI Agent 或终端执行）", font=font(FONT_BOLD, 24), fill=INDIGO)
-    draw.text((M + 32, by0 + 62), INSTALL, font=font(FONT_MONO_B, 39), fill=WHITE)
-    draw.text((M + 32, by0 + 122), "或把仓库里的 learn-loop/ 目录复制到 ~/.dsh/skills/", font=font(FONT_REG, 22), fill=MUTED)
-
-    # ---- bottom left ----
-    draw.text((M, 916), "扫码打开 GitHub 仓库", font=font(FONT_BOLD, 30), fill=WHITE)
-    draw.text((M, 964), REPO_SHORT, font=font(FONT_MONO_B, 27), fill=INDIGO)
-    sh_font = fit_font(FONT_REG, 23, "SkillHub：" + SKILLHUB_SHORT, 640)
-    draw.text((M, 1010), "SkillHub：" + SKILLHUB_SHORT, font=sh_font, fill=MUTED)
-
-    rounded(draw, (M, 1090, M + 560, 1214), 22, fill=(58, 54, 96), outline=(253, 230, 138), width=2)
-    draw.text((M + 28, 1106), "觉得有用？点个 Star ★", font=font(FONT_BOLD, 34), fill=GOLD)
-    draw.text((M + 28, 1158), "或在 SkillHub 页面点「收藏」", font=font(FONT_REG, 25), fill=WHITE)
-
-    # ---- QR card ----
-    qx, qy, qs = 764, 916, 252
-    rounded(draw, (qx, qy, qx + qs, qy + qs), 24, fill=(255, 255, 255, 255))
-    img.paste(qr_image(REPO_URL, 188), (qx + 32, qy + 16))
-    draw.text((qx + qs // 2, qy + qs - 34), "扫码看仓库", font=font(FONT_REG, 21), fill=DARK, anchor="mm")
-
-    draw.text((W // 2, 1352), "学环 LearnLoop · MIT 开源 · 纯 Markdown 学习档案 · 不绑定模型与平台",
-              font=font(FONT_REG, 21), fill=DIM, anchor="mm")
-
-    POSTER_OUT.parent.mkdir(parents=True, exist_ok=True)
-    img.convert("RGB").save(POSTER_OUT, "PNG")
-    return POSTER_OUT
-
-
-def make_preview() -> Path:
-    W, H = 1280, 640
-    img = gradient((W, H))
-    add_glow(img, 1180, 60, 300, (99, 102, 241), 80)
-    add_glow(img, 60, 620, 320, (253, 224, 71), 26)
+    install_card(img, (84, 1016, 996, 1110), "安装（发给 AI Agent 或终端）", sans(18, "Medium"), mono(30, True), 30)
     draw = ImageDraw.Draw(img, "RGBA")
-    M = 64
+    draw.text((W / 2, 1128), "或把仓库里的 learn-loop/ 目录复制到 ~/.dsh/skills/", font=sans(20, "Regular"), fill=MUTED, anchor="ma")
 
-    paste_icon(img, 96, (M, 56))
-    draw.text((M + 118, 62), "学环 LearnLoop", font=font(FONT_BOLD, 54), fill=WHITE)
-    draw.text((M + 118, 134), "让 AI 真正把你教会，还记住你学到哪儿", font=font(FONT_REG, 26), fill=GOLD)
+    paste_qr(img, 84, 1166, 160, REPO_URL)
+    draw = ImageDraw.Draw(img, "RGBA")
 
-    chips = [(GOLD, "填表就批", 64), (INDIGO, "图有编号", 300), (EMERALD, "按证据判掌握", 540)]
-    for color, text, x in chips:
-        draw.ellipse((x, 232, x + 16, 248), fill=color)
-        draw.text((x + 28, 220), text, font=font(FONT_BOLD, 30), fill=WHITE)
-    draw.text((64, 286), "20 分钟速学 · 考试冲刺 · 技能路线 · 项目带学", font=font(FONT_REG, 24), fill=MUTED)
+    cta = "觉得有用？点个 Star "
+    cta_font = serif(33, "Black")
+    draw.text((272, 1166), cta, font=cta_font, fill=INK)
+    sx = 272 + draw.textlength(cta, font=cta_font)
+    draw.text((sx, 1166), "★", font=serif(33, "Black"), fill=VERMILION)
+    draw.text((272, 1222), "或在 SkillHub 页面点「收藏」", font=sans(22, "Medium"), fill=MUTED)
+    draw.text((272, 1266), "github.com/ppp703/learn-loop", font=mono(23, True), fill=INK)
+    draw.text((272, 1306), "SkillHub  skillhub.cn/skills/user_d6716eda/learn-loop", font=sans(18, "Regular"), fill=MUTED)
 
-    rounded(draw, (64, 370, 900, 486), 22, fill=(28, 33, 84), outline=(129, 140, 248), width=2)
-    draw.text((92, 388), "安装", font=font(FONT_BOLD, 22), fill=INDIGO)
-    draw.text((92, 420), INSTALL, font=font(FONT_MONO_B, 38), fill=WHITE)
+    draw.line((84, 1342, W - 84, 1342), fill=HAIR, width=2)
+    draw.text((W / 2, 1356), "学环 LearnLoop · MIT 开源 · 纯 Markdown 学习档案 · 不绑定模型与平台", font=sans(18, "Regular"), fill=MUTED, anchor="ma")
 
-    draw.text((64, 530), REPO_SHORT, font=font(FONT_MONO_B, 28), fill=INDIGO)
-    draw.text((64, 580), "MIT 开源 · 任何支持 SKILL.md 的 AI Agent 都能用", font=font(FONT_REG, 22), fill=DIM)
+    img = soft_grain(img, amount=1.4, seed=31)
+    return img
 
-    qx, qy, qs = 988, 64, 228
-    rounded(draw, (qx, qy, qx + qs, qy + qs), 22, fill=(255, 255, 255, 255))
-    img.paste(qr_image(REPO_URL, 168), (qx + 30, qy + 18))
-    draw.text((qx + qs // 2, qy + qs - 30), "扫码看仓库", font=font(FONT_REG, 20), fill=DARK, anchor="mm")
 
-    PREVIEW_OUT.parent.mkdir(parents=True, exist_ok=True)
-    img.convert("RGB").save(PREVIEW_OUT, "PNG")
-    return PREVIEW_OUT
+def make_preview() -> Image.Image:
+    W, H = 1280, 640
+    img = paper((W, H), seed=23, grain=0.0)
+    draw = ImageDraw.Draw(img, "RGBA")
+    draw.rounded_rectangle((24, 24, W - 24, H - 24), radius=36, outline=HAIR, width=2)
+
+    tracked(draw, 64, 50, "AI 学习技能 · 学环 LearnLoop", sans(17, "Medium"), MUTED, tracking=4)
+    tracked(draw, W - 64, 52, "v1.1 · 开源 MIT", sans(16, "Medium"), MUTED, tracking=3, align="right")
+    draw.line((64, 84, W - 64, 84), fill=HAIR, width=2)
+
+    draw_mark(img, 148, 250, r=86, char_px=108, dot_r=5.2, base_w=7.4, char_dy=-3)
+    draw = ImageDraw.Draw(img, "RGBA")
+
+    draw.text((272, 108), "学环 LearnLoop", font=serif(68, "Black"), fill=INK, anchor="la")
+    draw.text((274, 198), "让 AI 真正把你教会，还记住你学到哪儿", font=sans(25, "Medium"), fill=INK, anchor="la")
+    draw.text((274, 242), "把「讲完就练、按证据判掌握、档案可续」做成一个可安装的 Agent 技能", font=sans(18, "Regular"), fill=MUTED, anchor="la")
+
+    chips = [("01", "填表就批", 272), ("02", "图有编号", 500), ("03", "按证据判掌握", 728)]
+    for num, title, x in chips:
+        draw.text((x, 302), num, font=serif(20, "Bold"), fill=VERMILION)
+        draw.text((x + 34, 292), title, font=serif(26, "Black"), fill=INK)
+
+    draw.text((274, 348), "20 分钟速学 · 考试冲刺 · 技能路线 · 项目带学", font=sans(19, "Medium"), fill=MUTED, anchor="la")
+
+    install_card(img, (64, 402, 764, 500), "安装（发给 AI Agent 或终端）", sans(16, "Medium"), mono(26, True), 24)
+    draw = ImageDraw.Draw(img, "RGBA")
+
+    paste_qr(img, 1014, 352, 164, REPO_URL)
+    draw = ImageDraw.Draw(img, "RGBA")
+    draw.text((1096, 524), "扫码看仓库", font=sans(16, "Regular"), fill=MUTED, anchor="ma")
+
+    draw.line((64, 556, W - 64, 556), fill=HAIR, width=2)
+    draw.text((64, 570), "github.com/ppp703/learn-loop", font=mono(19, True), fill=INK)
+    draw.text((W - 64, 572), "MIT 开源 · 任何支持 SKILL.md 的 AI Agent 都能用", font=sans(17, "Regular"), fill=MUTED, anchor="ra")
+
+    img = soft_grain(img, amount=1.4, seed=37)
+    return img
 
 
 def main() -> int:
-    p = make_poster()
-    s = make_preview()
-    print(f"poster:  {p} ({p.stat().st_size} bytes)")
-    print(f"preview: {s} ({s.stat().st_size} bytes)")
+    poster = make_poster()
+    poster.save(POSTER_OUT, "PNG")
+    print(f"poster:  {POSTER_OUT} ({POSTER_OUT.stat().st_size} bytes)")
+
+    preview = make_preview()
+    preview.save(PREVIEW_OUT, "PNG")
+    print(f"preview: {PREVIEW_OUT} ({PREVIEW_OUT.stat().st_size} bytes)")
     return 0
 
 
